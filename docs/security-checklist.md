@@ -38,7 +38,8 @@ Run through this before going live.
 ## Backups
 - [ ] `BACKUP_S3_*` vars set in `.env`
 - [ ] Cron job installed (`sudo crontab -l | grep openclaw-backup`)
-- [ ] Test backup succeeded (`make backup-remote` runs without error)
+- [ ] `BACKUP_AGE_RECIPIENT` set; private key stored offline (not on the VPS)
+- [ ] Test backup succeeded (`make backup-remote` runs without error) and decrypts locally with `age -d`
 - [ ] Backup visible in Hetzner Object Storage console
 
 ## Skills
