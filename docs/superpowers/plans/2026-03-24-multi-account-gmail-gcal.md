@@ -2109,15 +2109,15 @@ Once the code is reviewed and merged, run these on your Mac to migrate the live 
 
 ```bash
 # 1. Migrate existing Gmail account → personal (no re-auth)
-make setup-gmail CLIENT_SECRET=~/client_secret.json HOST=evgueni@5.78.189.77
+make setup-gmail CLIENT_SECRET=~/client_secret.json HOST=user@your-vps
 
 # 2. Migrate existing GCal account → personal (no re-auth)
-make setup-gcal CLIENT_SECRET=~/client_secret.json HOST=evgueni@5.78.189.77
+make setup-gcal CLIENT_SECRET=~/client_secret.json HOST=user@your-vps
 
 # 3. Verify
-make doctor HOST=evgueni@5.78.189.77
+make doctor HOST=user@your-vps
 
 # 4. Add jobs account (runs OAuth browser flow)
-make setup-gmail ACCOUNT=jobs CLIENT_SECRET=~/client_secret.json HOST=evgueni@5.78.189.77
-make setup-gcal  ACCOUNT=jobs CLIENT_SECRET=~/client_secret.json HOST=evgueni@5.78.189.77
+make setup-gmail ACCOUNT=jobs CLIENT_SECRET=~/client_secret.json HOST=user@your-vps
+make setup-gcal  ACCOUNT=jobs CLIENT_SECRET=~/client_secret.json HOST=user@your-vps
 ```
