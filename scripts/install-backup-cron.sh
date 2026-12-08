@@ -20,6 +20,12 @@ if ! command -v aws &>/dev/null; then
   apt-get install -y -q awscli
 fi
 
+# age encrypts archives client-side before upload (required by backup-cron.sh)
+if ! command -v age &>/dev/null; then
+  echo "[install-backup-cron] Installing age..."
+  apt-get install -y -q age
+fi
+
 # Install an immutable snapshot to /usr/local/sbin so the cron job
 # is not affected by future 'git pull' updates to the repo.
 # Rewrite the REPO= line to the absolute path so the script works

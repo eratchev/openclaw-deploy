@@ -89,13 +89,14 @@ See [docs/execution-guardrails.md](docs/execution-guardrails.md) for limits and 
 
 ## Backups
 
-The `/data` volume (OpenClaw config, credentials, session history) is backed up daily to Hetzner Object Storage. Backups older than `BACKUP_RETAIN_DAYS` (default: 7) are pruned automatically.
+The `/data` volume (OpenClaw config, credentials, session history) is backed up daily to Hetzner Object Storage. Archives are encrypted on the VPS with [age](https://age-encryption.org) before upload, so the bucket only ever holds ciphertext; the backup refuses to run without a recipient key. Backups older than `BACKUP_RETAIN_DAYS` (default: 7) are pruned automatically — only objects named `openclaw-data-*` are ever deleted.
 
 **Setup (one-time):**
 
 1. Create a bucket in [Hetzner Object Storage](https://console.hetzner.com) and generate S3 credentials
-2. Add the `BACKUP_S3_*` vars to `.env` (see `.env.example`)
-3. Install the cron job: `sudo bash scripts/install-backup-cron.sh`
+2. On your **local machine** (not the VPS), create a key pair: `age-keygen -o openclaw-backup.key`. Keep the key file offline — it is the only way to decrypt backups.
+3. Add the `BACKUP_S3_*` vars and `BACKUP_AGE_RECIPIENT=<the age1... public key>` to `.env` (see `.env.example`)
+4. Install the cron job: `sudo bash scripts/install-backup-cron.sh`
 
 **Manual backup:** `make backup-remote`
 

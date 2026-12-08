@@ -198,7 +198,18 @@ make doctor
 
 ## 8. Restore from Backup
 
-Backups are `.tar.gz` archives of the `openclaw-deploy_openclaw_data` volume created by `make backup` (local) or `make backup-remote` (S3).
+Backups are `.tar.gz` archives of the `openclaw-deploy_openclaw_data` volume created by `make backup` (local, unencrypted) or `make backup-remote` (S3, age-encrypted as `openclaw-data-YYYYMMDD-HHMMSS.tar.gz.age`).
+
+**S3 backups — decrypt first.** The private key never lives on the VPS, so decrypt on your local machine and copy the plaintext archive up (or copy the key up temporarily and delete it afterwards):
+
+```bash
+# Locally:
+aws s3 cp s3://<bucket>/openclaw-data-YYYYMMDD-HHMMSS.tar.gz.age . --endpoint-url <BACKUP_S3_ENDPOINT>
+age -d -i openclaw-backup.key -o openclaw-data-YYYYMMDD-HHMMSS.tar.gz openclaw-data-YYYYMMDD-HHMMSS.tar.gz.age
+scp openclaw-data-YYYYMMDD-HHMMSS.tar.gz user@YOUR_VPS_IP:/path/to/backup/
+```
+
+The backup covers the openclaw volume only. Gmail/Calendar OAuth tokens live in the proxies' own volumes and their keys in `mail-proxy.env` / `calendar-proxy.env`; after rebuilding a VPS, re-run `make setup-gmail` / `make setup-gcal`.
 
 **Run these commands on the VPS:** `ssh user@YOUR_VPS_IP`
 
@@ -222,7 +233,7 @@ docker compose up -d --no-deps openclaw
 docker compose ps
 ```
 
-For S3 backups: download the archive on the VPS with `aws s3 cp s3://<bucket>/<key> /tmp/restore.tar.gz` before step 3.
+For S3 backups, use the decrypted archive from the step above in step 3.
 
 ---
 
