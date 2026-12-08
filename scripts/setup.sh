@@ -57,6 +57,8 @@ ok "git available"
 step "Syncing repository on VPS"
 
 REPO_URL="https://github.com/eratchev/openclaw-deploy.git"
+# Tilde is intentionally literal: it expands on the VPS, not locally.
+# shellcheck disable=SC2088
 REMOTE_DIR="~/openclaw-deploy"
 
 rsh "

@@ -1,5 +1,7 @@
 # openclaw-deploy
 
+[![CI](https://github.com/eratchev/openclaw-deploy/actions/workflows/ci.yml/badge.svg)](https://github.com/eratchev/openclaw-deploy/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 > Hardened single-VPS deployment of [OpenClaw](https://github.com/openclaw/openclaw) with execution guardrails. Personal assistant + publishable open-source template.
 >
 > **Repo:** https://github.com/eratchev/openclaw-deploy
