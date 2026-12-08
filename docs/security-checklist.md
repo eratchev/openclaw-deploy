@@ -3,7 +3,7 @@
 Run through this before going live.
 
 ## Secrets
-- [ ] `.env` is NOT committed to git (`git status` shows nothing sensitive)
+- [ ] `.env`, `mail-proxy.env`, `calendar-proxy.env`, `openclaw.env` are NOT committed to git and are mode 600
 - [ ] `REDIS_PASSWORD` is set to a strong random value (`openssl rand -hex 32`)
 - [ ] `DOMAIN` is set to your actual domain (not the placeholder)
 - [ ] No cloud IAM credentials on the VPS

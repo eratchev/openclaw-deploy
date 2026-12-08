@@ -14,7 +14,7 @@ This document describes what the Phase 1 deployment protects against, what it do
 
 - **Opportunistic SSH attacks.** An iptables/ip6tables INPUT policy (`scripts/inbound.sh`) drops all inbound except ports 22, 80 (ACME) and 443. UFW is not used — `provision.sh` removes it because it conflicts with `iptables-persistent`. SSH password authentication is disabled. Root SSH login is disabled. Fail2ban bans repeated failed auth attempts.
 
-- **Secrets in version control.** `.env` is gitignored and never committed. All secrets are injected via environment variables at runtime.
+- **Secrets in version control.** `.env` is gitignored and never committed. All secrets are injected via environment variables at runtime, and each container receives only the variables listed for it in `docker-compose.yml` — the agent container never sees token encryption keys (`mail-proxy.env` / `calendar-proxy.env`), `REDIS_PASSWORD` or backup credentials, and the proxies keep OAuth tokens in volumes it does not mount.
 
 - **Uncontrolled LLM loops.** The execution guardrail kills OpenClaw if any session exceeds tool call, LLM call, session time, or idle time limits. This prevents runaway token burn and tool abuse loops.
 
