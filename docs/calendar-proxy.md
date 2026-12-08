@@ -10,7 +10,7 @@ Run from your local machine:
 make setup-gcal CLIENT_SECRET=path/to/client_secret.json
 ```
 
-This generates a Fernet key, runs the OAuth browser flow, encrypts the token, copies it to the VPS, and updates `.env` with `GCAL_TOKEN_ENCRYPTION_KEY_PERSONAL` and `GCAL_ACCOUNTS=personal`.
+This generates a Fernet key, runs the OAuth browser flow, encrypts the token, copies it into the calendar-proxy's own `calendar_proxy_data` volume, writes `GCAL_TOKEN_ENCRYPTION_KEY_PERSONAL` to `calendar-proxy.env` and adds `GCAL_ACCOUNTS=personal` to `.env`. Neither the token nor the key is visible to the openclaw container.
 
 Add optional tuning to `.env` on the VPS:
 
@@ -27,7 +27,7 @@ Add a second account without re-running setup for the first:
 make setup-gcal CLIENT_SECRET=path/to/client_secret.json ACCOUNT=jobs
 ```
 
-This appends `jobs` to `GCAL_ACCOUNTS` and writes `GCAL_TOKEN_ENCRYPTION_KEY_JOBS`. Token files are named `gcal_token.<label>.enc` (e.g. `gcal_token.personal.enc`).
+This appends `jobs` to `GCAL_ACCOUNTS` and writes `GCAL_TOKEN_ENCRYPTION_KEY_JOBS` to `calendar-proxy.env`. Token files are named `gcal_token.<label>.enc` (e.g. `gcal_token.personal.enc`).
 
 The `gcal` CLI selects an account with `--account <label>` before the subcommand:
 
@@ -44,7 +44,8 @@ All variables have safe defaults. Either `GCAL_TOKEN_ENCRYPTION_KEY` (legacy sin
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `GCAL_ACCOUNTS` | — | Comma-separated account labels (e.g. `personal,jobs`). First label is the default. |
-| `GCAL_TOKEN_ENCRYPTION_KEY_<LABEL>` | — | Fernet key for account `<LABEL>` (e.g. `GCAL_TOKEN_ENCRYPTION_KEY_PERSONAL`) |
+| `GCAL_TOKEN_ENCRYPTION_KEY_<LABEL>` | — | Fernet key for account `<LABEL>` (e.g. `GCAL_TOKEN_ENCRYPTION_KEY_PERSONAL`). Lives in `calendar-proxy.env`, not `.env`. |
+| `ASSISTANT_NAME` | `OpenClaw` | Name used in the "Created by … on …" tag added to events |
 | `GCAL_TOKEN_ENCRYPTION_KEY` | — | Legacy single-account key. Used when `GCAL_ACCOUNTS` is not set. |
 | `GCAL_ALLOWED_CALENDARS` | `primary` | Comma-separated calendar IDs that may be written to |
 | `GCAL_WORK_CALENDAR_ID` | _(unset)_ | Calendar treated as work — any write requires confirmation |

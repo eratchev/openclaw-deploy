@@ -111,7 +111,7 @@ OpenClaw can read and write your Google Calendar via an MCP proxy that runs on t
 make setup-gcal CLIENT_SECRET=path/to/client_secret.json
 ```
 
-This generates a Fernet encryption key, runs the Google OAuth browser flow, encrypts the token, copies it to the VPS, updates `.env`, and restarts the calendar-proxy. Requires `client_secret.json` from Google Cloud Console (see below).
+This generates a Fernet encryption key, runs the Google OAuth browser flow, encrypts the token, copies it into the calendar-proxy volume, writes the key to `calendar-proxy.env`, and restarts the calendar-proxy. Requires `client_secret.json` from Google Cloud Console (see below).
 
 **Multiple accounts:** Add a second account with `ACCOUNT=<label>`:
 
@@ -151,7 +151,7 @@ OpenClaw can read, search, and reply to Gmail, and proactively notifies you via 
 make setup-gmail CLIENT_SECRET=path/to/client_secret.json
 ```
 
-This generates a Fernet encryption key, runs the Google OAuth browser flow (requesting `gmail.readonly`, `gmail.send`, `gmail.modify`), encrypts the token, copies it to the VPS, updates `.env`, registers the `gmail` CLI on the exec approvals allowlist, and starts the service.
+This generates a Fernet encryption key, runs the Google OAuth browser flow (requesting `gmail.readonly`, `gmail.send`, `gmail.modify`), encrypts the token, copies it into the mail-proxy volume, writes the key to `mail-proxy.env`, registers the `gmail` CLI on the exec approvals allowlist, and starts the service.
 
 Requires `client_secret.json` from Google Cloud Console (same project as Calendar if using both — see below).
 

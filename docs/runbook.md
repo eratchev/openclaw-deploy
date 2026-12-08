@@ -324,7 +324,7 @@ The domain must match the `DOMAIN` value in `.env` and must be reachable over HT
 make setup-gmail CLIENT_SECRET=path/to/client_secret.json
 ```
 
-This runs the OAuth flow locally, encrypts the token, copies it to the VPS, updates `.env` with `GMAIL_TOKEN_ENCRYPTION_KEY_PERSONAL` and `GMAIL_ACCOUNTS=personal`, registers `gmail` on the exec allowlist, and starts mail-proxy.
+This runs the OAuth flow locally, encrypts the token, copies it into the `mail_proxy_data` volume, writes `GMAIL_TOKEN_ENCRYPTION_KEY_PERSONAL` to `mail-proxy.env` and `GMAIL_ACCOUNTS=personal` to `.env`, registers `gmail` on the exec allowlist, and starts mail-proxy.
 
 **Add a second account:**
 
@@ -332,7 +332,7 @@ This runs the OAuth flow locally, encrypts the token, copies it to the VPS, upda
 make setup-gmail CLIENT_SECRET=path/to/client_secret.json ACCOUNT=jobs
 ```
 
-Appends `jobs` to `GMAIL_ACCOUNTS` and writes `GMAIL_TOKEN_ENCRYPTION_KEY_JOBS` without touching existing accounts.
+Appends `jobs` to `GMAIL_ACCOUNTS` and writes `GMAIL_TOKEN_ENCRYPTION_KEY_JOBS` to `mail-proxy.env` without touching existing accounts.
 
 **Start:**
 
@@ -350,7 +350,7 @@ make up-mail
 make setup-gcal CLIENT_SECRET=path/to/client_secret.json
 ```
 
-This runs the OAuth flow locally, encrypts the token, copies it to the VPS, updates `.env` with `GCAL_TOKEN_ENCRYPTION_KEY_PERSONAL` and `GCAL_ACCOUNTS=personal`, and restarts calendar-proxy.
+This runs the OAuth flow locally, encrypts the token, copies it into the `calendar_proxy_data` volume, writes `GCAL_TOKEN_ENCRYPTION_KEY_PERSONAL` to `calendar-proxy.env` and `GCAL_ACCOUNTS=personal` to `.env`, and restarts calendar-proxy.
 
 **Add a second account:**
 
@@ -358,7 +358,7 @@ This runs the OAuth flow locally, encrypts the token, copies it to the VPS, upda
 make setup-gcal CLIENT_SECRET=path/to/client_secret.json ACCOUNT=jobs
 ```
 
-Adds `jobs` to `GCAL_ACCOUNTS` and writes `GCAL_TOKEN_ENCRYPTION_KEY_JOBS` without touching existing accounts.
+Adds `jobs` to `GCAL_ACCOUNTS` and writes `GCAL_TOKEN_ENCRYPTION_KEY_JOBS` to `calendar-proxy.env` without touching existing accounts.
 
 **Start:**
 
