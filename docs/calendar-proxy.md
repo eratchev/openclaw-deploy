@@ -155,11 +155,11 @@ Rate limit counters are stored in Redis, keyed by `rate_limit:<calendar_id>:<YYY
 
 ```bash
 # Check current daily create count for primary calendar
-docker compose exec redis redis-cli -a "$REDIS_PASSWORD" \
+docker compose exec redis redis-cli \
   GET "rate_limit:primary:$(date +%Y-%m-%d)"
 
 # Reset (e.g. after a test run)
-docker compose exec redis redis-cli -a "$REDIS_PASSWORD" \
+docker compose exec redis redis-cli \
   DEL "rate_limit:primary:$(date +%Y-%m-%d)"
 ```
 
