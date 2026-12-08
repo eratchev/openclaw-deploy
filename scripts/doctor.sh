@@ -14,13 +14,16 @@ warn() { printf " %s %s\n" "$WARN" "$1"; ((_warnings++)) || true; }
 fail() { printf " %s %s\n" "$FAIL" "$1"; ((_errors++)) || true; }
 skip() { printf " %s %s\n" "$SKIP" "$1"; }
 
-# Source .env — set -a exports vars so subprocesses (docker compose) inherit them
-if [ -f .env ]; then
-    set -a
-    # shellcheck disable=SC1091
-    source .env
-    set +a
-fi
+# Source .env plus the per-proxy key files — set -a exports vars so
+# subprocesses (docker compose) inherit them
+for _env_file in .env mail-proxy.env calendar-proxy.env; do
+    if [ -f "$_env_file" ]; then
+        set -a
+        # shellcheck disable=SC1090
+        source "$_env_file"
+        set +a
+    fi
+done
 
 check_required() {
     local var=$1 label=$2
@@ -173,7 +176,7 @@ if [ -n "${GCAL_ACCOUNTS:-}" ]; then
     fi
 else
     # Legacy single-account check
-    if sudo docker compose exec -T openclaw test -f /home/node/.openclaw/gcal_token.enc 2>/dev/null; then
+    if sudo docker compose --profile calendar exec -T calendar-proxy test -f /data/gcal_token.enc 2>/dev/null; then
         pass "gcal_token.enc  present (legacy)"
     else
         skip "Google Calendar  not configured → run: make setup-gcal CLIENT_SECRET=..."

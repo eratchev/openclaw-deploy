@@ -82,7 +82,7 @@ The two-network design exists for one reason: Redis must never be reachable from
 
 The proxy adds a trust boundary between OpenClaw's unbounded tool execution and the Google Calendar API:
 
-- **Token isolation**: OAuth token is Fernet-encrypted at rest (`/data/gcal_token.enc`). The encryption key (`GCAL_TOKEN_ENCRYPTION_KEY`) never touches the token file — decryption happens in memory only.
+- **Token isolation**: OAuth tokens are Fernet-encrypted at rest in the proxy's own volume (`calendar_proxy_data:/data/gcal_token.<label>.enc`), which is never mounted into the openclaw container. The keys (`GCAL_TOKEN_ENCRYPTION_KEY_<LABEL>`) live in `calendar-proxy.env`, which only calendar-proxy loads — decryption happens in memory only.
 - **Allowlist enforcement**: Only calendars listed in `GCAL_ALLOWED_CALENDARS` can be written to. Any other calendar ID is hard-denied, not just flagged for confirmation.
 - **Hard denials**: Certain combinations are never allowed regardless of user confirmation — recurring events on work calendars outside business hours, sub-daily recurrence, infinite RRULE, COUNT over the configured maximum.
 - **Confirmation gate**: All other writes that carry risk (overlaps, long duration, weekend, work calendar, recurring, delete) return `needs_confirmation` and require the LLM to explicitly pass `execution_mode=execute` after presenting the impact to the user.

@@ -16,8 +16,8 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-    env_file:
-      - .env
+    environment:
+      - DOMAIN=${DOMAIN:-}
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:2019/"]
       interval: 30s
@@ -42,9 +42,33 @@ services:
       - ./entrypoint.sh:/entrypoint.sh:ro
       - ./scripts/guardrail.py:/home/node/guardrail.py:ro
       - ./scripts/morning-briefing.sh:/home/node/morning-briefing.sh:ro
+    # Explicit allowlist: the agent must not see token encryption keys,
+    # REDIS_PASSWORD or backup credentials. Extra agent-only vars (e.g. skill
+    # API keys) go in the optional openclaw.env.
     env_file:
-      - .env
+      - path: openclaw.env
+        required: false
     environment:
+      - DOMAIN=${DOMAIN:-}
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN:-}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENCLAW_CONTEXT_TOKENS=${OPENCLAW_CONTEXT_TOKENS:-16000}
+      - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID:-}
+      - HEARTBEAT_TO=${HEARTBEAT_TO:-}
+      - BRIEFING_OWNER_NAME=${BRIEFING_OWNER_NAME:-}
+      - BRIEFING_TIMEZONE=${BRIEFING_TIMEZONE:-}
+      - GCAL_USER_TIMEZONE=${GCAL_USER_TIMEZONE:-UTC}
+      - GCAL_ACCOUNTS=${GCAL_ACCOUNTS:-}
+      - GMAIL_ACCOUNTS=${GMAIL_ACCOUNTS:-}
+      - MAX_SESSION_SECONDS=${MAX_SESSION_SECONDS:-300}
+      - MAX_TOOL_CALLS=${MAX_TOOL_CALLS:-50}
+      - MAX_LLM_CALLS=${MAX_LLM_CALLS:-30}
+      - MAX_IDLE_SECONDS=${MAX_IDLE_SECONDS:-60}
+      - MAX_MEMORY_PCT=${MAX_MEMORY_PCT:-90}
+      - MEMORY_GRACE_SECONDS=${MEMORY_GRACE_SECONDS:-120}
+      - MAX_LOG_PROC_SECONDS=${MAX_LOG_PROC_SECONDS:-1800}
       - NODE_OPTIONS=${NODE_OPTIONS:---max-old-space-size=1536}
       - PATH=/home/node/.openclaw/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     cap_drop:
@@ -105,10 +129,16 @@ services:
     depends_on:
       - redis
     volumes:
-      - openclaw_data:/data:rw
+      # Own volume: encrypted OAuth tokens + audit log, never mounted into openclaw.
+      - calendar_proxy_data:/data:rw
+    # Per-account GCAL_TOKEN_ENCRYPTION_KEY_<LABEL> (written by make setup-gcal).
     env_file:
-      - .env
+      - path: calendar-proxy.env
+        required: false
     environment:
+      - GCAL_ACCOUNTS=${GCAL_ACCOUNTS:-}
+      - GCAL_TOKEN_ENCRYPTION_KEY=${GCAL_TOKEN_ENCRYPTION_KEY:-}
+      - ASSISTANT_NAME=${ASSISTANT_NAME:-OpenClaw}
       - GCAL_ALLOWED_CALENDARS=${GCAL_ALLOWED_CALENDARS:-primary}
       - GCAL_MAX_EVENTS_PER_DAY=${GCAL_MAX_EVENTS_PER_DAY:-10}
       - GCAL_MAX_UPDATES_PER_DAY=${GCAL_MAX_UPDATES_PER_DAY:-50}
@@ -153,10 +183,15 @@ services:
     depends_on:
       - redis
     volumes:
-      - openclaw_data:/data:rw
+      # Own volume: encrypted OAuth tokens + audit log, never mounted into openclaw.
+      - mail_proxy_data:/data:rw
+    # Per-account GMAIL_TOKEN_ENCRYPTION_KEY_<LABEL> (written by make setup-gmail).
     env_file:
-      - .env
+      - path: mail-proxy.env
+        required: false
     environment:
+      - GMAIL_ACCOUNTS=${GMAIL_ACCOUNTS:-}
+      - GMAIL_TOKEN_ENCRYPTION_KEY=${GMAIL_TOKEN_ENCRYPTION_KEY:-}
       - GMAIL_POLL_INTERVAL_SECONDS=${GMAIL_POLL_INTERVAL_SECONDS:-180}
       - GMAIL_IMPORTANCE_THRESHOLD=${GMAIL_IMPORTANCE_THRESHOLD:-7}
       - GMAIL_MAX_SENDS_PER_DAY=${GMAIL_MAX_SENDS_PER_DAY:-20}
@@ -165,6 +200,7 @@ services:
       - GMAIL_AUDIT_LOG_PATH=${GMAIL_AUDIT_LOG_PATH:-/data/gmail-audit.log}
       - GMAIL_AUDIT_MAX_MB=${GMAIL_AUDIT_MAX_MB:-50}
       - GMAIL_HEALTH_CHECK_GOOGLE=${GMAIL_HEALTH_CHECK_GOOGLE:-false}
+      - GMAIL_DISABLE_POLLER=${GMAIL_DISABLE_POLLER:-false}
       - ALERT_TELEGRAM_CHAT_ID=${ALERT_TELEGRAM_CHAT_ID:-}
       - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
@@ -219,6 +255,8 @@ services:
 
 volumes:
   openclaw_data:
+  calendar_proxy_data:
+  mail_proxy_data:
   redis_data:
   caddy_data:
   caddy_config:

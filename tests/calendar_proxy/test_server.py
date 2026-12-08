@@ -306,3 +306,19 @@ def test_call_returns_error_for_unknown_account(monkeypatch, tmp_path):
                                       "time_max": "2026-01-02T00:00:00Z"}})
     data = resp.json()
     assert data.get("error") == "unknown_account"
+
+
+# ── _created_by_tag ───────────────────────────────────────────────────────────
+# The calendar proxy has its own /data volume and no access to openclaw.json,
+# so the assistant name comes from ASSISTANT_NAME.
+
+def test_created_by_tag_uses_assistant_name(monkeypatch, mock_env):
+    monkeypatch.setenv("ASSISTANT_NAME", "Quill")
+    import server
+    assert server._created_by_tag().startswith("Created by Quill on ")
+
+
+def test_created_by_tag_defaults_to_openclaw(monkeypatch, mock_env):
+    monkeypatch.delenv("ASSISTANT_NAME", raising=False)
+    import server
+    assert server._created_by_tag().startswith("Created by OpenClaw on ")

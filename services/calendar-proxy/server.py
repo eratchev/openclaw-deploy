@@ -1,4 +1,3 @@
-import json
 import os
 import uuid
 import time
@@ -168,12 +167,8 @@ def _run_write_pipeline(event_input, op: str, is_delete: bool = False, account: 
 # ── Tool handlers (called by tests and MCP tools) ─────────────────────────────
 
 def _created_by_tag() -> str:
-    """Return e.g. 'Created by Quill on Mar 12, 2026'."""
-    try:
-        config = json.loads(Path("/data/openclaw.json").read_text())
-        name = config.get("agents", {}).get("main", {}).get("name", "OpenClaw")
-    except Exception:
-        name = "OpenClaw"
+    """Return e.g. 'Created by Quill on 12 Mar 2026' (name from ASSISTANT_NAME)."""
+    name = os.getenv("ASSISTANT_NAME") or "OpenClaw"
     date = datetime.now().strftime("%-d %b %Y")  # "12 Mar 2026" on Linux
     return f"Created by {name} on {date}"
 

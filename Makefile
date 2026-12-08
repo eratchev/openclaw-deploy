@@ -191,14 +191,14 @@ doctor:
 	@ssh "$(HOST)" "cd ~/openclaw-deploy && bash scripts/doctor.sh"
 
 # Usage: make setup-gcal CLIENT_SECRET=path/to/client_secret.json [ACCOUNT=label]
-# No ACCOUNT= : migrate existing single-account setup to 'personal'
+# No ACCOUNT= : set up the 'personal' account
 # ACCOUNT=jobs : set up a new 'jobs' account via OAuth
 setup-gcal:
 	@[ -n "$(CLIENT_SECRET)" ] || (echo "Usage: make setup-gcal CLIENT_SECRET=path/to/client_secret.json [ACCOUNT=label]" && exit 1)
 	@bash scripts/setup-gcal.sh "$(HOST)" "$(CLIENT_SECRET)" "$(ACCOUNT)"
 
 # Usage: make setup-gmail CLIENT_SECRET=path/to/client_secret.json [ACCOUNT=label]
-# No ACCOUNT= : migrate existing single-account setup to 'personal'
+# No ACCOUNT= : set up the 'personal' account
 # ACCOUNT=jobs : set up a new 'jobs' account via OAuth
 setup-gmail:
 	@[ -n "$(CLIENT_SECRET)" ] || (echo "Usage: make setup-gmail CLIENT_SECRET=path/to/client_secret.json [ACCOUNT=label]" && exit 1)

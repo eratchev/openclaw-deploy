@@ -3,14 +3,15 @@
 # Usage:
 #   bash scripts/setup-gmail.sh user@host path/to/client_secret.json [account_label]
 #
-# With no account_label: migrates existing single-account setup to 'personal'
-# With account_label:    runs OAuth flow for that account (e.g. ACCOUNT=jobs)
+# Runs the OAuth flow for account_label (default: personal). The encrypted
+# token goes into the mail-proxy's own volume and its Fernet key into
+# mail-proxy.env on the VPS — neither is visible to the openclaw container.
 set -euo pipefail
 
 HOST="${1:-}"
 CLIENT_SECRET="${2:-}"
 CLIENT_SECRET="${CLIENT_SECRET/#\~/$HOME}"
-ACCOUNT="${3:-}"
+ACCOUNT="${3:-personal}"
 
 if [ -z "$HOST" ] || [ -z "$CLIENT_SECRET" ]; then
     echo "Usage: $0 user@host path/to/client_secret.json [account_label]"
@@ -30,52 +31,6 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 TMPDIR_LOCAL=$(mktemp -d)
 trap 'rm -rf "$TMPDIR_LOCAL"' EXIT
-
-# ── Migration mode (no ACCOUNT arg) ──────────────────────────────────────────
-if [ -z "$ACCOUNT" ]; then
-    step "Migration mode: renaming existing single-account setup to 'personal'"
-    # Rename token file on VPS
-    ssh "$HOST" "
-        DATA=/var/lib/docker/volumes/openclaw-deploy_openclaw_data/_data
-        if [ -f \"\$DATA/gmail_token.enc\" ]; then
-            sudo mv \"\$DATA/gmail_token.enc\" \"\$DATA/gmail_token.personal.enc\"
-            sudo chown 1000:1000 \"\$DATA/gmail_token.personal.enc\"
-            echo 'Token file renamed'
-        else
-            echo 'No legacy gmail_token.enc found — already migrated?'
-        fi
-    "
-    # Rename env var in .env
-    ssh "$HOST" "
-        cd ~/openclaw-deploy
-        if grep -q '^GMAIL_TOKEN_ENCRYPTION_KEY=' .env; then
-            KEY=\$(grep '^GMAIL_TOKEN_ENCRYPTION_KEY=' .env | cut -d= -f2-)
-            sed -i '/^GMAIL_TOKEN_ENCRYPTION_KEY=/d' .env
-            sed -i '/^GMAIL_TOKEN_ENCRYPTION_KEY_PERSONAL=/d' .env
-            echo \"GMAIL_TOKEN_ENCRYPTION_KEY_PERSONAL=\$KEY\" >> .env
-            echo 'Env var renamed'
-        else
-            echo 'GMAIL_TOKEN_ENCRYPTION_KEY not found — already migrated?'
-        fi
-        # Add GMAIL_ACCOUNTS=personal if not already set
-        if ! grep -q '^GMAIL_ACCOUNTS=' .env; then
-            echo 'GMAIL_ACCOUNTS=personal' >> .env
-            echo 'GMAIL_ACCOUNTS set'
-        fi
-    "
-    ok "Migration complete (personal)"
-    step "Restarting mail-proxy"
-    ssh "$HOST" "cd ~/openclaw-deploy && sudo docker compose --profile mail up -d --force-recreate mail-proxy"
-    ok "mail-proxy restarted"
-    step "Updating MEMORY_GUIDE.md"
-    python3 "$SCRIPT_DIR/update-memory-accounts.py" gmail personal
-    scp "$REPO_DIR/workspace/MEMORY_GUIDE.md" "$HOST:/tmp/MEMORY_GUIDE.md"
-    ssh "$HOST" "cd ~/openclaw-deploy && sudo docker compose cp /tmp/MEMORY_GUIDE.md openclaw:/home/node/.openclaw/workspace/MEMORY_GUIDE.md && rm -f /tmp/MEMORY_GUIDE.md"
-    ok "MEMORY_GUIDE.md deployed"
-    echo ""
-    echo -e "${BOLD}Migration complete. Run 'make doctor' to verify.${NC}"
-    exit 0
-fi
 
 LABEL_UPPER=$(echo "$ACCOUNT" | tr '[:lower:]' '[:upper:]')
 
@@ -98,25 +53,34 @@ python3 services/mail-proxy/scripts/encrypt_token.py \
     --out "$TMPDIR_LOCAL/gmail_token.${ACCOUNT}.enc"
 ok "Token encrypted"
 
+step "Pulling latest code on VPS"
+ssh "$HOST" "cd ~/openclaw-deploy && git pull --ff-only"
+ok "Code updated"
+
 step "Copying gmail_token.${ACCOUNT}.enc to VPS"
 scp "$TMPDIR_LOCAL/gmail_token.${ACCOUNT}.enc" "$HOST:/tmp/gmail_token.${ACCOUNT}.enc"
+# 'compose create' makes the mail-proxy container and its named volume without
+# starting it, so the token can be placed before first start.
 ssh "$HOST" "
-    sudo cp /tmp/gmail_token.${ACCOUNT}.enc \
-        /var/lib/docker/volumes/openclaw-deploy_openclaw_data/_data/gmail_token.${ACCOUNT}.enc
-    sudo chown 1000:1000 \
-        /var/lib/docker/volumes/openclaw-deploy_openclaw_data/_data/gmail_token.${ACCOUNT}.enc
+    set -e
+    cd ~/openclaw-deploy
+    sudo docker compose --profile mail create --build mail-proxy >/dev/null
+    DATA=\$(sudo docker volume inspect -f '{{.Mountpoint}}' openclaw-deploy_mail_proxy_data)
+    sudo install -o 1000 -g 1000 -m 600 /tmp/gmail_token.${ACCOUNT}.enc \"\$DATA/gmail_token.${ACCOUNT}.enc\"
+    sudo chown 1000:1000 \"\$DATA\"
     rm -f /tmp/gmail_token.${ACCOUNT}.enc
 "
-ok "Token deployed to VPS volume"
+ok "Token deployed to mail-proxy volume"
 
-step "Updating .env on VPS"
+step "Updating mail-proxy.env and .env on VPS"
 ssh "$HOST" "
     cd ~/openclaw-deploy
-    # Write/overwrite the per-label encryption key
-    sed -i '/^GMAIL_TOKEN_ENCRYPTION_KEY_${LABEL_UPPER}=/d' .env
-    echo 'GMAIL_TOKEN_ENCRYPTION_KEY_${LABEL_UPPER}=${KEY}' >> .env
+    # Per-label encryption key lives only in mail-proxy.env (mode 600)
+    touch mail-proxy.env && chmod 600 mail-proxy.env
+    sed -i '/^GMAIL_TOKEN_ENCRYPTION_KEY_${LABEL_UPPER}=/d' mail-proxy.env
+    echo 'GMAIL_TOKEN_ENCRYPTION_KEY_${LABEL_UPPER}=${KEY}' >> mail-proxy.env
 
-    # Add label to GMAIL_ACCOUNTS (idempotent)
+    # Add label to GMAIL_ACCOUNTS in .env (idempotent, not secret)
     if grep -q '^GMAIL_ACCOUNTS=' .env; then
         if ! grep -qE '^GMAIL_ACCOUNTS=.*\b${ACCOUNT}\b' .env; then
             sed -i 's/^GMAIL_ACCOUNTS=\(.*\)/GMAIL_ACCOUNTS=\1,${ACCOUNT}/' .env
@@ -125,11 +89,7 @@ ssh "$HOST" "
         echo 'GMAIL_ACCOUNTS=${ACCOUNT}' >> .env
     fi
 "
-ok "Key written to .env, '$ACCOUNT' added to GMAIL_ACCOUNTS"
-
-step "Pulling latest code on VPS"
-ssh "$HOST" "cd ~/openclaw-deploy && git pull --ff-only"
-ok "Code updated"
+ok "Key written to mail-proxy.env, '$ACCOUNT' added to GMAIL_ACCOUNTS"
 
 step "Restarting mail-proxy"
 ssh "$HOST" "cd ~/openclaw-deploy && sudo docker compose --profile mail up -d --build mail-proxy"

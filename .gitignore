@@ -9,3 +9,6 @@ docs/log-samples.jsonl
 .worktrees/
 .deploy
 .venv/
+mail-proxy.env
+calendar-proxy.env
+openclaw.env
