@@ -12,7 +12,7 @@ This document describes what the Phase 1 deployment protects against, what it do
 
 - **Resource exhaustion.** Container memory is capped at 2 GiB. CPU is capped at 1.5 cores. PID limit is 256. The execution guardrail adds session-level limits on top of these (see `docs/execution-guardrails.md`).
 
-- **Opportunistic SSH attacks.** UFW blocks all inbound except ports 22 and 443. SSH password authentication is disabled. Root SSH login is disabled. Fail2ban bans repeated failed auth attempts.
+- **Opportunistic SSH attacks.** An iptables/ip6tables INPUT policy (`scripts/inbound.sh`) drops all inbound except ports 22, 80 (ACME) and 443. UFW is not used — `provision.sh` removes it because it conflicts with `iptables-persistent`. SSH password authentication is disabled. Root SSH login is disabled. Fail2ban bans repeated failed auth attempts.
 
 - **Secrets in version control.** `.env` is gitignored and never committed. All secrets are injected via environment variables at runtime.
 
