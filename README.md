@@ -414,8 +414,12 @@ sudo docker compose restart openclaw
 
 **Cause:** `.env` is missing a required variable. The bootstrap runs before the gateway and fails fast.
 
-**Fix:** Verify `.env` has `TELEGRAM_TOKEN`, `DOMAIN`, and `ANTHROPIC_API_KEY` set, then restart:
+**Fix:** Verify `.env` has `TELEGRAM_TOKEN`, `DOMAIN`, `WEBHOOK_SECRET` and `ANTHROPIC_API_KEY` set, then restart:
 ```bash
 make doctor  # shows which vars are missing
 sudo docker compose restart openclaw
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Evgueni Ratchev
