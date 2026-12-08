@@ -40,6 +40,7 @@ services:
       - openclaw_data:/home/node/.openclaw
       - ./entrypoint.sh:/entrypoint.sh:ro
       - ./scripts/guardrail.py:/home/node/guardrail.py:ro
+      - ./scripts/morning-briefing.sh:/home/node/morning-briefing.sh:ro
     env_file:
       - .env
     environment:
