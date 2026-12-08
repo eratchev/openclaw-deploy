@@ -240,22 +240,62 @@ def test_kill_switch_no_trigger_when_file_absent(tmp_path):
         g.check_kill_switch()
         mock_kill.assert_not_called()
 
-# ── prune_sessions ────────────────────────────────────────────────────────────
+# ── enforce_session_limits (watchdog) ────────────────────────────────────────
+# Limits must also be enforced when no new events arrive: a session that goes
+# silent (idle) or keeps running without logging (stalled) never reaches the
+# per-event check_limits() call in process_event().
 
-def test_prune_removes_stale_sessions():
+def test_watchdog_kills_idle_session():
     g = Guardrail()
-    with patch.object(g, 'kill_openclaw'):
-        g.process_event(make_session_register("old"))
-        g.sessions["old"].last_event_time = time.time() - (g.max_idle_seconds * 3)
-        g.prune_sessions(time.time())
-        assert "old" not in g.sessions
+    with patch.object(g, 'kill_openclaw') as mock_kill:
+        g.process_event(make_session_register("quiet"))
+        now = time.time()
+        g.sessions["quiet"].last_event_time = now - (g.max_idle_seconds + 1)
+        g.enforce_session_limits(now)
+    mock_kill.assert_called_once()
+    assert "idle" in mock_kill.call_args.args[0]
 
-def test_prune_keeps_active_sessions():
+def test_watchdog_kills_stalled_session_over_max_duration():
+    """A session still emitting events but running past MAX_SESSION_SECONDS is killed
+    even if its last event did not trigger a check."""
     g = Guardrail()
-    with patch.object(g, 'kill_openclaw'):
+    with patch.object(g, 'kill_openclaw') as mock_kill:
+        g.process_event(make_session_register("long"))
+        now = time.time()
+        g.sessions["long"].start_time = now - (g.max_session_seconds + 1)
+        g.sessions["long"].last_event_time = now  # not idle
+        g.enforce_session_limits(now)
+    mock_kill.assert_called_once()
+    assert "session time" in mock_kill.call_args.args[0]
+
+def test_watchdog_leaves_healthy_sessions_alone():
+    g = Guardrail()
+    with patch.object(g, 'kill_openclaw') as mock_kill:
         g.process_event(make_session_register("active"))
-        g.prune_sessions(time.time())
-        assert "active" in g.sessions
+        g.enforce_session_limits(time.time())
+    mock_kill.assert_not_called()
+    assert "active" in g.sessions
+
+def test_watchdog_noop_without_sessions():
+    g = Guardrail()
+    with patch.object(g, 'kill_openclaw') as mock_kill:
+        g.enforce_session_limits(time.time())
+    mock_kill.assert_not_called()
+
+def test_watchdog_kills_once_and_clears_all_state():
+    """Killing the gateway drops every session, so one kill covers all violators."""
+    g = Guardrail()
+    with patch.object(g, 'kill_openclaw') as mock_kill:
+        g.process_event(make_session_register("a"))
+        g.process_event(make_llm_start("a", run_id="r1"))
+        g.process_event(make_session_register("b"))
+        now = time.time()
+        for sid in ("a", "b"):
+            g.sessions[sid].last_event_time = now - (g.max_idle_seconds + 1)
+        g.enforce_session_limits(now)
+    mock_kill.assert_called_once()
+    assert g.sessions == {}
+    assert g.runid_to_session == {}
 
 
 # ── log subprocess restart ────────────────────────────────────────────────────

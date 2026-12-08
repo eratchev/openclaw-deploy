@@ -189,7 +189,7 @@ class Guardrail:
         message = event.get(MESSAGE_FIELD, "")
 
         # Use wall-clock time for all session tracking so that limit checks
-        # and prune_sessions() operate consistently against real time.
+        # and the watchdog (enforce_session_limits) operate consistently against real time.
         wall_now = time.time()
 
         # Tool events use runId (not sessionId) — handle before session_id extraction
@@ -263,19 +263,26 @@ class Guardrail:
                 self.runid_to_session.pop(run_id, None)
             return
 
-    # ── Pruning ───────────────────────────────────────────────────────────────
+    # ── Watchdog enforcement ──────────────────────────────────────────────────
 
-    def prune_sessions(self, now: float):
-        """Remove sessions with no events for 2× idle window."""
-        cutoff = self.max_idle_seconds * 2
-        stale = [sid for sid, s in self.sessions.items()
-                 if now - s.last_event_time > cutoff]
-        for sid in stale:
-            print(f"[guardrail] Pruning stale session={sid}", flush=True)
-            del self.sessions[sid]
-            stale_runs = [rid for rid, rsid in self.runid_to_session.items() if rsid == sid]
-            for rid in stale_runs:
-                del self.runid_to_session[rid]
+    def enforce_session_limits(self, now: float):
+        """Check every live session against its limits, independent of new events.
+
+        process_event() only checks a session when it logs something, which can
+        never detect idle (it just refreshed last_event_time) and misses sessions
+        that stop logging. Called from the watchdog tick so idle and max-duration
+        limits fire on silent sessions too.
+        """
+        for sid, session in list(self.sessions.items()):
+            violation = self.check_limits(session, now)
+            if violation:
+                print(f"[guardrail] VIOLATION session={sid}: {violation}", flush=True)
+                # Killing the gateway drops every session, so one kill covers all
+                # violators and all tracked state is now stale.
+                self.sessions.clear()
+                self.runid_to_session.clear()
+                self.kill_openclaw(violation)  # blocks event loop for up to 10s (SIGTERM wait)
+                return
 
     # ── Memory watchdog ───────────────────────────────────────────────────────
 
@@ -398,7 +405,7 @@ class Guardrail:
             if now - last_watchdog > 5:
                 self.openclaw_pid = self.find_openclaw_pid()
                 self.check_memory()
-                self.prune_sessions(now)
+                self.enforce_session_limits(now)
                 proc, proc_started_at = self._restart_log_proc_if_stale(proc, proc_started_at)
                 last_watchdog = now
 

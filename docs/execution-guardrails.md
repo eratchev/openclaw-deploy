@@ -36,6 +36,8 @@ The guardrail observes the log stream — it does not intercept or modify reques
 | Max idle time | `MAX_IDLE_SECONDS` | 60 | Maximum time with no log events before the session is considered stuck |
 | Memory threshold | `MAX_MEMORY_PCT` | 90 | Container memory usage percentage that triggers a watchdog kill |
 
+Tool and LLM call counts are checked as each event arrives. Session duration and idle time are also checked by a watchdog every ~5 seconds for every live session, so a session that goes silent or stalls is caught even when it logs nothing further. Size `MAX_IDLE_SECONDS` above your slowest expected single LLM or tool call — a run that is silent for longer than that is treated as stuck.
+
 All limits are set in `.env` and injected as environment variables into the container.
 
 ## Abort Behavior
