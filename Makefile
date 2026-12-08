@@ -89,21 +89,14 @@ open(p,'w').write(json.dumps(d,indent=2)); print('socket path fixed')"
 	@echo "Exec approvals configured. Run 'make logs' to verify."
 
 # Configure morning briefing cron (run once on existing deployment, or after reset)
+# Owner name, timezone and account labels are read from the container env
+# (BRIEFING_OWNER_NAME, BRIEFING_TIMEZONE, GCAL_ACCOUNTS, GMAIL_ACCOUNTS — see .env.example).
 # Usage: make setup-heartbeat HOST=user@x.x.x.x HEARTBEAT_TO=<telegram-chat-id>
 setup-heartbeat:
 	@[ -n "$(HOST)" ] || (echo "Run 'make deploy HOST=user@x.x.x.x' first, or set HOST=" && exit 1)
 	ssh "$(HOST)" "cd ~/openclaw-deploy && \
-	  sudo docker compose exec -T openclaw openclaw cron add \
-	    --name 'Morning briefing' \
-	    --cron '0 9 * * *' \
-	    --tz 'America/Los_Angeles' \
-	    --session isolated \
-	    --announce \
-	    --model 'anthropic/claude-haiku-4-5-20251001' \
-	    --timeout-seconds 480 \
-	    --channel telegram \
-	    $(if $(HEARTBEAT_TO),--to '$(HEARTBEAT_TO)',) \
-	    --message 'Run the morning briefing: check today'"'"'s full calendar schedule for gcal accounts personal, jobs, and work. Check unread emails from overnight for gmail accounts personal, jobs, and work (use gmail list --limit 5 per account). Compose a concise summary — events today with times, any email action items — and send it to Evgueni via Telegram.' || true && \
+	  sudo docker compose exec -T $(if $(HEARTBEAT_TO),-e HEARTBEAT_TO='$(HEARTBEAT_TO)',) openclaw \
+	    sh /home/node/morning-briefing.sh || true && \
 	  echo 'Morning briefing cron configured.'"
 
 # Switch interactive chat primary model to gpt-4o-mini (run once on existing deployment)
