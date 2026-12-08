@@ -222,7 +222,7 @@ if [ -n "${GMAIL_ACCOUNTS:-}" ]; then
 else
     # Legacy single-account check
     if [ -n "${GMAIL_TOKEN_ENCRYPTION_KEY:-}" ]; then
-        warn "GMAIL_TOKEN_ENCRYPTION_KEY set but GMAIL_ACCOUNTS not configured → run: make setup-gmail CLIENT_SECRET=... to migrate"
+        warn "GMAIL_TOKEN_ENCRYPTION_KEY set but GMAIL_ACCOUNTS not configured → legacy single-account mode → run: make setup-gmail ACCOUNT=personal CLIENT_SECRET=..."
     else
         skip "Gmail  not configured → run: make setup-gmail CLIENT_SECRET=..."
     fi
