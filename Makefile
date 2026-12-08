@@ -4,7 +4,7 @@ DATA_VOLUME := $(PROJECT)_openclaw_data
 # Load HOST from .deploy file written by 'make deploy'
 -include .deploy
 
-.PHONY: up up-calendar up-voice up-mail down logs logs-all restart status backup backup-remote update test kill-switch halt setup-approvals setup-heartbeat setup-model setup-egress setup-inbound setup-gcal setup-gmail setup-skills deploy-workspace deploy deploy-clis push doctor pair-whatsapp
+.PHONY: up up-calendar up-voice up-mail down logs logs-all restart status backup backup-remote update test kill-switch halt setup-approvals setup-heartbeat setup-model setup-egress setup-inbound setup-gcal setup-gmail setup-skills deploy-workspace deploy deploy-clis push doctor pair-whatsapp lock
 
 # Start all services (caddy, openclaw, redis, voice-proxy).
 up:
@@ -65,10 +65,20 @@ update:
 	docker compose up -d --no-deps openclaw
 	@echo "OpenClaw updated. Check logs: make logs"
 
-# Run guardrail unit tests
+# Run unit tests against the locked dependency set (same versions CI uses)
 test:
-	pip install -q -r requirements-dev.txt -r services/calendar-proxy/requirements.txt -r services/voice-proxy/requirements.txt -r services/mail-proxy/requirements.txt
+	pip install -q -r requirements-dev.lock
 	pytest tests/ -v
+
+# Re-resolve pinned dependencies after editing any requirements*.txt (needs uv).
+# requirements-dev.lock covers tests + all services; each service lock is
+# constrained by it so the images and the test venv run identical versions.
+LOCK := uv pip compile -q --python-version 3.11 --python-platform linux
+lock:
+	$(LOCK) requirements-dev.txt services/calendar-proxy/requirements.txt services/mail-proxy/requirements.txt services/voice-proxy/requirements.txt -o requirements-dev.lock
+	for svc in calendar-proxy mail-proxy voice-proxy; do \
+		$(LOCK) services/$$svc/requirements.txt -c requirements-dev.lock -o services/$$svc/requirements.lock; \
+	done
 
 # Configure exec approvals allowlist for calendar (run once after first deploy)
 setup-approvals:
