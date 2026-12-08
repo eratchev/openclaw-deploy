@@ -40,6 +40,14 @@ ALLOWED_USER_IDS: frozenset[int] = frozenset(
     int(uid.strip()) for uid in _ALLOWED_IDS_RAW.split(",") if uid.strip()
 )
 
+
+def parse_bool(raw: str) -> bool:
+    return raw.strip().lower() == "true"
+
+
+# Explicit opt-in to accept updates from any Telegram user (e.g. a group bot).
+TELEGRAM_ALLOW_ALL_USERS = parse_bool(os.environ.get("TELEGRAM_ALLOW_ALL_USERS", "false"))
+
 TELEGRAM_API = "https://api.telegram.org"
 
 # ── Module-level singletons (initialised in on_startup) ────────────────────
@@ -250,6 +258,28 @@ async def handle_request(request: web.Request) -> web.Response:
         return web.Response(status=200, text="ok")
 
 
+# ── Startup checks ──────────────────────────────────────────────────────────
+
+def security_config_errors(
+    webhook_secret: str, allowed_user_ids: frozenset[int], allow_all_users: bool
+) -> list[str]:
+    """Return reasons the proxy must refuse to start (empty list = OK).
+
+    This is the public webhook endpoint, so authentication is on by default:
+    a webhook secret is always required, and an empty user allowlist must be
+    an explicit choice via TELEGRAM_ALLOW_ALL_USERS=true.
+    """
+    errors = []
+    if not webhook_secret:
+        errors.append("WEBHOOK_SECRET is not set (generate with: openssl rand -hex 32)")
+    if not allowed_user_ids and not allow_all_users:
+        errors.append(
+            "TELEGRAM_ALLOWED_USER_IDS is empty "
+            "(set your Telegram user ID, or TELEGRAM_ALLOW_ALL_USERS=true to accept anyone)"
+        )
+    return errors
+
+
 # ── App factory ─────────────────────────────────────────────────────────────
 
 async def on_startup(app: web.Application) -> None:
@@ -285,4 +315,9 @@ def make_app() -> web.Application:
 
 
 if __name__ == "__main__":
+    _errors = security_config_errors(WEBHOOK_SECRET, ALLOWED_USER_IDS, TELEGRAM_ALLOW_ALL_USERS)
+    if _errors:
+        for _err in _errors:
+            log.error("refusing to start: %s", _err)
+        raise SystemExit(1)
     web.run_app(make_app(), host="0.0.0.0", port=8090)

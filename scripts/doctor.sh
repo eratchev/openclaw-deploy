@@ -75,7 +75,12 @@ check_required REDIS_PASSWORD    "REDIS_PASSWORD"
 check_required ANTHROPIC_API_KEY "ANTHROPIC_API_KEY"
 check_optional BACKUP_S3_BUCKET  "BACKUP_S3_BUCKET" "backups disabled"
 check_optional OPENAI_API_KEY    "OPENAI_API_KEY"   "voice transcription disabled"
-check_optional WEBHOOK_SECRET    "WEBHOOK_SECRET"   "Telegram webhook unauthenticated"
+check_required WEBHOOK_SECRET    "WEBHOOK_SECRET"
+if [ -n "${TELEGRAM_ALLOWED_USER_IDS:-}" ] || [ "${TELEGRAM_ALLOW_ALL_USERS:-false}" = "true" ]; then
+    pass "TELEGRAM_ALLOWED_USER_IDS"
+else
+    fail "TELEGRAM_ALLOWED_USER_IDS — not set (voice-proxy will refuse to start; or set TELEGRAM_ALLOW_ALL_USERS=true)"
+fi
 check_optional ALERT_TELEGRAM_CHAT_ID "ALERT_TELEGRAM_CHAT_ID" "guardrail/backup alerts disabled  →  set to your Telegram chat ID (message @userinfobot to find it)"
 
 # ── Services ───────────────────────────────────────────────────────────────────
@@ -117,7 +122,7 @@ else
 fi
 
 # Redis
-if sudo docker compose exec -T redis redis-cli -a "${REDIS_PASSWORD:-}" ping 2>/dev/null | grep -q PONG; then
+if sudo docker compose exec -T redis redis-cli ping 2>/dev/null | grep -q PONG; then
     pass "Redis  reachable + authenticated"
 else
     fail "Redis  unreachable or auth failed"

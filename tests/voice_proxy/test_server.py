@@ -247,7 +247,7 @@ async def test_wrong_secret_header_returns_403(fake_redis):
 
 
 async def test_empty_webhook_secret_skips_auth(fake_redis):
-    """When WEBHOOK_SECRET is empty, all requests are allowed (backward compat)."""
+    """Handler skips auth when WEBHOOK_SECRET is empty (startup check refuses this config)."""
     server = _server()
     update = make_text_update("hello")
     raw_body = json.dumps(update).encode()
@@ -335,7 +335,7 @@ async def test_blocked_user_returns_200_and_not_forwarded(fake_redis):
 
 
 async def test_empty_allowlist_allows_all_users(fake_redis):
-    """When TELEGRAM_ALLOWED_USER_IDS is empty, all users are forwarded (backward compat)."""
+    """Empty allowlist forwards all users (only reachable with TELEGRAM_ALLOW_ALL_USERS=true)."""
     server = _server()
     update = make_update_from_user(user_id=42)
     raw_body = json.dumps(update).encode()

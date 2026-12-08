@@ -10,7 +10,7 @@ if [ ! -f "$CONFIG_FILE" ]; then
     echo "[entrypoint] No config found — bootstrapping from .env..."
 
     # Verify required env vars
-    for var in TELEGRAM_TOKEN DOMAIN; do
+    for var in TELEGRAM_TOKEN DOMAIN WEBHOOK_SECRET; do
         eval "val=\$$var"
         if [ -z "$val" ]; then
             echo "[entrypoint] ERROR: $var is not set. Cannot bootstrap config."
@@ -18,9 +18,8 @@ if [ ! -f "$CONFIG_FILE" ]; then
         fi
     done
 
-    # Generate webhook secret (stored in config only — not written back to .env)
-    WEBHOOK_SECRET=$(openssl rand -hex 32)
-
+    # WEBHOOK_SECRET comes from .env so voice-proxy (which fronts the webhook)
+    # and OpenClaw validate the same X-Telegram-Bot-Api-Secret-Token.
     openclaw config set channels.telegram.botToken  "${TELEGRAM_TOKEN}"
     openclaw config set channels.telegram.webhookSecret "${WEBHOOK_SECRET}"
     openclaw config set channels.telegram.webhookUrl "https://${DOMAIN}/telegram-webhook"
