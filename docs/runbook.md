@@ -91,11 +91,11 @@ Always back up before updating.
 
 ```bash
 make backup-remote     # snapshot to S3 first
-make update            # pull latest image, restart openclaw only
+make update            # pull the image pinned in OPENCLAW_IMAGE, restart openclaw only
 make doctor            # confirm healthy
 ```
 
-`make update` runs `docker compose pull openclaw && docker compose up -d --no-deps openclaw`. It does not restart other services.
+Bump `OPENCLAW_IMAGE` in `.env` first (see [upgrade-path.md](upgrade-path.md)). `make update` runs `docker compose pull openclaw && docker compose up -d --no-deps openclaw`. It does not restart other services.
 
 ### Update CLI binaries only (gmail, contacts, gcal)
 
@@ -186,29 +186,13 @@ make restart
 docker image ls ghcr.io/openclaw/openclaw --digests
 ```
 
-**Locally:** pin the desired digest in `docker-compose.yml`:
-
-```yaml
-# Locally: services.openclaw.image — replace :latest with the digest
-image: ghcr.io/openclaw/openclaw@sha256:<digest>
-```
-
-**Locally:** deploy the pinned image:
+**On your VPS:** set `OPENCLAW_IMAGE` in `~/openclaw-deploy/.env` to the desired digest and apply it:
 
 ```bash
-# Locally: push the change and redeploy
-make deploy
-```
-
-Or, **on your VPS** if editing directly:
-
-```bash
-# On VPS: apply without touching other services
+# OPENCLAW_IMAGE=ghcr.io/openclaw/openclaw:<version>@sha256:<digest>
 docker compose up -d --no-deps openclaw
 make doctor
 ```
-
-To return to latest: revert the image line to `:latest` and run `make update` (locally).
 
 ---
 

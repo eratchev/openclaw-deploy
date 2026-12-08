@@ -18,13 +18,18 @@ If S3 backups are not configured, fall back to a local backup:
 make backup
 ```
 
-**Step 2 — Pull and restart:**
+**Step 2 — Bump the pin, pull and restart:**
+
+The OpenClaw image is pinned by `OPENCLAW_IMAGE` in `.env` (compose refuses to start without it). Pick the new release from `https://github.com/openclaw/openclaw/pkgs/container/openclaw`, resolve its digest, and update `.env` on the VPS:
 
 ```bash
+docker pull ghcr.io/openclaw/openclaw:<version>
+docker inspect --format '{{index .RepoDigests 0}}' ghcr.io/openclaw/openclaw:<version>
+# OPENCLAW_IMAGE=ghcr.io/openclaw/openclaw:<version>@sha256:<digest>
 make update
 ```
 
-This pulls the latest OpenClaw image and restarts the stack. Equivalent to:
+`make update` pulls the pinned image and restarts OpenClaw. Equivalent to:
 
 ```bash
 docker compose pull openclaw
@@ -48,19 +53,13 @@ Send a test message to your bot and confirm it responds normally.
 
 ## Rollback
 
-If the upgraded image is broken, roll back to a specific known-good tag by editing `docker-compose.yml` to pin the image tag, then run:
+If the upgraded image is broken, set `OPENCLAW_IMAGE` in `.env` back to the previous pinned value (keep a note of it before upgrading) and run:
 
 ```bash
-make up
+make update
 ```
 
-To find available tags: browse to the OpenClaw packages page at `https://ghcr.io/openclaw/openclaw` and look for a stable or versioned tag that predates the broken release.
-
-Pin the image tag in `docker-compose.yml` until the issue is resolved upstream:
-
-```yaml
-image: ghcr.io/openclaw/openclaw:<stable-tag>
-```
+To find older digests still on the host: `docker image ls ghcr.io/openclaw/openclaw --digests`.
 
 ## If You Suspect Compromise
 

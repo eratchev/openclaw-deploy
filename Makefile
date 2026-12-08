@@ -58,7 +58,8 @@ backup:
 backup-remote:
 	sudo bash scripts/backup-cron.sh
 
-# Pull latest image and restart
+# Pull the image pinned in OPENCLAW_IMAGE (.env) and restart.
+# To upgrade, change OPENCLAW_IMAGE first — see docs/upgrade-path.md.
 update:
 	@echo "WARNING: Back up your data first: make backup"
 	docker compose pull openclaw

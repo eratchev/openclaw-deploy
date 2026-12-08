@@ -30,7 +30,8 @@ services:
       - openclaw
 
   openclaw:
-    image: ghcr.io/openclaw/openclaw:latest
+    # Pinned via .env so upgrades are deliberate and reproducible (see docs/upgrade-path.md).
+    image: ${OPENCLAW_IMAGE:?set OPENCLAW_IMAGE in .env to a pinned tag or digest - see .env.example}
     entrypoint: ["sh", "/entrypoint.sh"]
     user: "1000:1000"
     read_only: true
