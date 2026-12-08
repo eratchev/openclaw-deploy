@@ -9,7 +9,7 @@ Run through this before going live.
 - [ ] No cloud IAM credentials on the VPS
 
 ## Network
-- [ ] VPS firewall: ports 22 (SSH), 80 (ACME challenge), and 443 (HTTPS) open — nothing else (`ufw status`)
+- [ ] VPS firewall: ports 22 (SSH), 80 (ACME challenge), and 443 (HTTPS) open — nothing else, for both IPv4 and IPv6 (`sudo iptables -S INPUT; sudo ip6tables -S INPUT`)
 - [ ] Redis not reachable from host (`nc -zv localhost 6379` should fail)
 - [ ] Caddy is only service with exposed ports
 

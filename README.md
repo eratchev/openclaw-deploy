@@ -14,7 +14,7 @@ Out of the box you get:
 - OpenClaw Gateway running as a non-root user with all Linux capabilities dropped, read-only filesystem, and resource limits enforced
 - Redis session store isolated to an internal Docker network — unreachable from the internet
 - A Python execution guardrail that kills runaway LLM sessions before they burn tokens or abuse tools
-- VPS hardening via `scripts/provision.sh` (UFW, SSH key-only auth, Fail2ban, unattended security upgrades)
+- VPS hardening via `scripts/provision.sh` (iptables/ip6tables inbound firewall + container egress allowlist, SSH key-only auth, Fail2ban, unattended security upgrades)
 - Automated daily backups of the `/data` volume to Hetzner Object Storage with configurable retention
 - A `Makefile` with commands for bring-up, teardown, logs, backup, and upgrade
 

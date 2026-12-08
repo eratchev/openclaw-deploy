@@ -41,11 +41,11 @@ Internet
 │  │      │               │               │   │
 │  │  voice-proxy         │               │   │
 │  │  rate limits         │               │   │
-│  │                  /data volume ◄───────┘   │
+│  │                  proxy volume ◄───────┘   │
 │  │                  (token.enc, audit.log)   │
 │  └──────────────────────────────────────┘   │
 │                                             │
-│  UFW: 22 (SSH) + 80 (ACME) + 443 only      │
+│  iptables+ip6tables: 22, 80 (ACME), 443     │
 │  Fail2ban, unattended-upgrades              │
 └─────────────────────────────────────────────┘
 ```
